@@ -459,3 +459,21 @@ server unless the `allow_embedding` option is on, in which case run.sh
 renders the line empty and no header is sent. The option's meaning is
 unchanged for the operator: off means only Home Assistant's origin may
 frame Grafana, on means anyone may. The smoke test asserts the header.
+
+## 2026-12-03: no capability added for the Supervisor 2026.12 reduced default set
+
+Supervisor 2026.12 removes `NET_RAW`, `MKNOD`, `AUDIT_WRITE` and `SETFCAP`
+from the default capability set of app containers on new installations, and
+on all installations no later than Supervisor 2027.05 (developer blog, "Apps
+will lose four default Linux capabilities", 2026-11-06). An app that needs
+one has to list it in `privileged`.
+
+`config.yaml` adds nothing. The AppArmor profile already denies `net_raw`
+and `mknod` and does not allow `audit_write` or `setfcap`, so the running
+app cannot use any of them today and loses nothing when they leave the
+bounding set. The evidence and the device test, which has not been run, are
+in security.md under "Supervisor 2026.12 reduced default capabilities". The
+multicast plugin deprecation (developer blog, 2026-11-17) does not apply.
+
+Revisit if the device test logs `Operation not permitted` from a call that
+is confirmed to need one of the four.
