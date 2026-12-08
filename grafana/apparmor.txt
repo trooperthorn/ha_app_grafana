@@ -21,16 +21,21 @@
 # and a file rule does not grant that (the HA SOC Terminal profile found
 # this the hard way).
 #
-# Status: NOT verified against a live Supervisor as of 2026-09-16. Only the
-# Supervisor attaches this profile; the CI smoke test runs the image with a
-# plain docker run, which never does. If the app fails to start, or Grafana
-# logs permission errors, check Settings > System > Logs > Host in the
-# Home Assistant UI for lines containing "DENIED" or "apparmor" (AppArmor
-# logs a denial to the kernel audit log under enforce mode too, not only
-# in complain mode, so this works without editing the profile first); the
-# `journalctl` equivalent is in docs/operations.md, "AppArmor denials", for
-# an install with host shell access. See also docs/security.md, "AppArmor
-# profile".
+# Status: only the Supervisor attaches this profile; the CI smoke test runs
+# the image with a plain docker run, which never does. A live installation
+# has run the launcher and Grafana, and Grafana has answered Ingress page
+# loads, under these rules as they stand since 2026.09.17.2 fixed the /data
+# and /run/grafana-app entries below. No use of the terminal, URL plugin
+# installs or the API port, and no successful bundled data source query,
+# is recorded under this profile (docs/security.md, "AppArmor profile").
+#
+# If the app fails to start, or Grafana logs permission errors, check
+# Settings > System > Logs > Host in the Home Assistant UI for lines
+# containing "DENIED" or "apparmor" (AppArmor logs a denial to the kernel
+# audit log under enforce mode too, not only in complain mode, so this
+# works without editing the profile first); the `journalctl` equivalent is
+# in docs/operations.md, "AppArmor denials", for an install with host
+# shell access.
 
 #include <tunables/global>
 

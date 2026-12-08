@@ -59,9 +59,18 @@ Grafana's own OSS image and every change is configuration in front of it.
 
 ## Status
 
-`stage: experimental`. The image builds and passes its smoke test in CI (the
-gates in [scripts/smoke_test.sh](scripts/smoke_test.sh) are exercised on
-every push), but no real Home Assistant installation has run it yet, and the
-AppArmor profile is enforced without having been observed on a live
-Supervisor. See [docs/security.md](docs/security.md) for the list of what
-that leaves open.
+`stage: experimental`. The image builds and passes its smoke test in CI on
+every push (the gates are in [scripts/smoke_test.sh](scripts/smoke_test.sh)),
+but that test is a plain `docker run`, which never attaches the AppArmor
+profile. A real Home Assistant installation has also run the app under the
+Supervisor with the profile enforced, and releases 2026.09.17.2 to
+2026.09.17.4 fix faults found there (see
+[grafana/CHANGELOG.md](grafana/CHANGELOG.md) and
+[docs/decisions.md](docs/decisions.md)). On that installation the launcher
+has started Grafana, Grafana has run its database migrations, and Grafana
+has answered Ingress page loads, all under the profile. The repository does
+not record that the 2026.09.17.4 fix for the blank Ingress panel was
+confirmed there, it records no use there of the terminal, plugin installs
+from a URL or the API port, and it records no successful query there
+through the bundled data sources.
+[docs/security.md](docs/security.md) lists what that leaves open.

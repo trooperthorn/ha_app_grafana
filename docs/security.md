@@ -4,7 +4,10 @@ Every control below is labelled **enforced** (the code or configuration
 makes it so) or **cosmetic** (it informs, it does not prevent), and
 **verified** (proved by CI or read from the source named) or **unverified**
 (stated from documentation or reasoning, not observed). The one rule: no
-claim here without a file and, where it exists, a test.
+claim here without a file and, where it exists, a test. CI cannot attach
+the AppArmor profile, so for that one control the evidence is what the
+live installation recorded in [decisions.md](decisions.md) showed, and the
+text says how much of the profile that covers.
 
 ## Security rating
 
@@ -80,8 +83,10 @@ if it does not arrive.
 **Boundary 5, the container to the host.** No Home Assistant directory is
 mapped (`map: []`), no host network, no Docker socket, no API role, no
 privileged capability, custom AppArmor. Enforced by `config.yaml`; the
-mapping and grants are verified by reading it, the AppArmor profile is
-**unverified** on a live Supervisor (below).
+mapping and grants are verified by reading it. The AppArmor profile is
+**partly verified**: a live installation under the Supervisor has started
+and served Ingress under it, but most of what it allows and denies has not
+been exercised there (below).
 
 **Boundary 6, the container to SolarWinds.** The SWIS plugin's own TLS
 handling: pinned certificate, name check optional, verification never
@@ -124,8 +129,20 @@ the launcher `chown`, `fowner`, `dac_override`, `setuid`, `setgid` and
 `dac_read_search`, `mknod`, `sys_chroot`, mounts and ptrace, and limits
 network families to inet and inet6 stream and dgram.
 
-It is **enforced and unverified**: only the Supervisor attaches it, and CI's
-smoke test (a plain `docker run`) never does. The known failure mode is
+It is **enforced and partly verified**. Only the Supervisor attaches it,
+and CI's smoke test (a plain `docker run`) never does, so the evidence is
+the live installation recorded in [decisions.md](decisions.md). There, the
+profile as first shipped stopped the launcher's own `chown` of `/data` and
+`/run/grafana-app` on every start, which was diagnosed from the launcher's
+debug output rather than a denial line and fixed in 2026.09.17.2. With
+that fix, the next start got past the chown and Grafana ran its database
+migrations, and later Grafana answered Ingress page loads with a clean
+log; the rules have not changed since. That covers the launcher's start-up
+work and Grafana serving Ingress. It does not cover the terminal, plugin
+installs from a URL or the API port, none of which the repository records
+being used there, or queries through the bundled data sources, none of
+which is recorded as succeeding there, and no denial line from the host
+log has been recorded. The known failure mode is
 fail-closed: a path Grafana or a plugin needs that is not listed produces
 a permission error rather than a degraded run. A denial is logged to the
 host's kernel audit log under enforce mode the same as it would be in
