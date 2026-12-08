@@ -7,7 +7,7 @@ rationale for every departure from Grafana's defaults is in `docs/decisions.md`
 `docs/security.md`. User-facing changes go in `grafana/CHANGELOG.md` under
 `## Unreleased`, promoted to a version heading at release. `grafana/config.yaml`
 `version` and `grafana/rootfs/run.sh`'s `APP_VERSION` must always match
-(CI's "App config well-formed" check enforces this) — bump both together on
+(CI's "App config well-formed" check enforces this). Bump both together on
 every release-worthy change, since the Supervisor only offers an update when
 the version string changes.
 
@@ -24,49 +24,55 @@ Protect, Home Assistant, HA SOC. SWIS's source is vendored in this repo
 git-fetched at build time, so that repo's other branches can't break this
 build.
 
-## Status as of 2026-09-17 (v2026.09.17.4)
+## Status (checked 2026-12-07)
 
-v2026.09.17.4 fixed the first thing the live installation showed: an empty
-Ingress panel with the browser's broken-page icon. Grafana's own
-`allow_embedding = false` sends `X-Frame-Options: deny`, which blocks the
-same-origin iframe every Ingress panel lives in. Grafana now runs with
-embedding on (loopback only) and nginx sends `SAMEORIGIN` unless the
-`allow_embedding` option is on; the smoke test asserts the header. See
-docs/decisions.md. Not yet confirmed rendering on the live instance.
+The latest release is 2026.09.17.5, a docs-only release. Since then
+`main` has taken the Grafana 13.3.1 base image, Go 1.27.4 and Node 26 for
+the plugin build stages, and Go module security bumps in every bundled
+plugin (merged 2026-11-22). None of those bumped the version, so no
+release carries them yet and no live run of them is recorded.
 
-## Earlier status (v2026.09.17.3)
+A real Home Assistant installation has run the app under the Supervisor,
+with the AppArmor profile enforced, since September 2026. CI's smoke test
+is a plain `docker run` with no AppArmor profile and no browser, so the
+three fixes below were found only on that installation. What the
+repository records about each (`docs/decisions.md`, the 2026-09-17
+entries, and `grafana/CHANGELOG.md`):
 
-Two real production bugs were found and fixed this session, both only
-reproducible under the Supervisor (CI's smoke test is a plain `docker run`
-with no AppArmor attached, so neither would have been caught by CI):
+1. 2026.09.17.2, the `/data` and `/run/grafana-app` chown crash-loop.
+   `apparmor.txt` granted only `r` on those two directory entries while
+   `run.sh` chowns them, so the app's own profile stopped every start.
+   Both are `rw` now. Observed on the installation: its next start got
+   past the chown and reached Grafana's database migrations. The profile's
+   rules have not changed since.
+2. 2026.09.17.3, `unable to open database file (14)`.
+   `grafana.ini.template` had `wal = true`, which is not Grafana's default,
+   and Grafana 13's unified storage opens a second SQLite connection pool
+   to the same `grafana.db`. Now `wal = false`. This was reasoned from
+   Grafana 13.2.2's source and external reports of the same error, not
+   reproduced. No explicit confirmation is recorded. The installation's
+   next report (item 3) had Grafana running with a clean log, which the
+   crash on every start would have prevented, but the version it was
+   running is not recorded.
+3. 2026.09.17.4, the blank Ingress panel. Grafana's `allow_embedding =
+   false` sends `X-Frame-Options: deny`, which blocks the same-origin
+   iframe every Ingress panel lives in. Grafana now runs with embedding on
+   (loopback only) and nginx sends `SAMEORIGIN` unless the
+   `allow_embedding` option is on; the smoke test asserts the header. Not
+   confirmed on the live installation.
 
-1. **`/data`/`/run/grafana-app` chown crash-loop** — `apparmor.txt` granted
-   only `r` on those two directory *entries* themselves, not `w`, while
-   `run.sh` chowns them directly. Fixed: both are `rw` now.
-2. **`Error: ✗ unable to open database file (14)`** — `grafana.ini.template`
-   had `wal = true` (not Grafana's own default, undocumented why it was
-   ever set). Grafana 13's unified storage subsystem opens a second,
-   independent SQLite connection pool to the same `grafana.db`; WAL mode
-   needs every connection to coordinate through a shared-memory index file,
-   a documented cause of this exact error once a second pool is involved.
-   Fixed: `wal = false`, matching Grafana's default. An existing
-   installation's `grafana.db` self-converts on next connect, no manual
-   migration needed.
+Still unverified on a live Supervisor: the panel rendering after
+2026.09.17.4, any AppArmor denial read from the host log (none is
+recorded), the terminal, URL plugin installs and the API port, none of
+which the repository records being used there, and any successful query
+through the bundled data sources. `docs/security.md` keeps the
+per-control list. The app is still
+`stage: experimental`; the comment above that line in `config.yaml` ties
+the marking to a real installation having run it, so whether to promote
+it is an open decision for the owner.
 
-**Neither fix has been verified against a live Supervisor.** This
-development sandbox has no AppArmor kernel module at all (confirmed: no
-`/sys/module/apparmor`, no `apparmor_parser`) and, separately, no route to
-pull container images from any registry (Docker Hub's CDN and GHCR's blob
-storage are both blocked by this session's network egress policy) — so
-neither bug could be reproduced or the fix live-tested here. Both fixes are
-reasoned from Grafana's own source (`pkg/storage/unified/sql/db/dbimpl/
-dbimpl.go` for #2) plus, for #2, independently-reported external cases of
-the same error text. **If either issue resurfaces after updating to
-2026.09.17.3, that's the first thing to know** — the reasoning holds up on
-paper but was never run for real.
-
-If the WAL fix does *not* resolve the crash: check Settings > System > Logs
-> Host in the Home Assistant UI for `DENIED`/`apparmor` lines — AppArmor
-logs a denial under enforce mode the same as complain mode, so this works
-without editing `apparmor.txt` or needing host SSH/`journalctl` first. See
-`docs/operations.md`, "AppArmor denials".
+If a start fails under the Supervisor, read Settings > System > Logs >
+Host in the Home Assistant UI for `DENIED` or `apparmor` lines first.
+AppArmor logs a denial under enforce mode as well as complain mode, so
+this needs no profile edit and no host shell. See `docs/operations.md`,
+"AppArmor denials".
