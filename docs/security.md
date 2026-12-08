@@ -153,6 +153,49 @@ host shell access first. The recovery procedure is in
 [operations.md](operations.md), "AppArmor denials". See docs/decisions.md
 for why complain mode is not this repository's default diagnostic step.
 
+## Supervisor 2026.12 reduced default capabilities
+
+Supervisor 2026.12 stops granting `NET_RAW`, `MKNOD`, `AUDIT_WRITE` and
+`SETFCAP` to app containers on new installations unless the app lists them
+in `privileged`, and applies that to all installations no later than
+Supervisor 2027.05 (developer blog, "Apps will lose four default Linux
+capabilities", 2026-11-06). This app requests none of them and
+`config.yaml` is unchanged. The decision is recorded in decisions.md.
+
+The change has no effect on this app's processes, because the profile above
+already withholds all four. An AppArmor allow rule cannot grant a
+capability outside the container's bounding set, and one the profile does
+not allow is already refused today:
+
+| Capability | Result | Evidence |
+| --- | --- | --- |
+| `NET_RAW` | Not needed | `grafana/apparmor.txt` has `deny capability net_raw,` and allows only inet and inet6 stream and dgram sockets. |
+| `MKNOD` | Not needed | `grafana/apparmor.txt` has `deny capability mknod,`. |
+| `AUDIT_WRITE` | Not needed | Not allowed by the profile. There is no `sshd` and no PAM login: `run.sh` starts nginx, ttyd and Grafana with `setpriv`, and the only `su` is logrotate's `su grafana grafana` directive. |
+| `SETFCAP` | Not needed | Not allowed by the profile; the Dockerfile's `apt-get install` runs no `setcap`. |
+
+The multicast plugin deprecation (developer blog, "The multicast plugin is
+being deprecated", 2026-11-17) does not apply. The data sources reach their
+targets by configured URL, and nothing in the app browses or announces over
+mDNS or SSDP.
+
+Not verified: file capabilities on binaries in the `grafana/grafana`
+Ubuntu image and the packages added to it. A binary carrying
+`cap_net_raw+ep` fails to execute once `NET_RAW` is outside the bounding
+set. None of the installed packages is expected to carry one, but the
+image was not inspected. The device test settles it and has not been run:
+
+1. On the Home Assistant host (Supervisor 2026.09.3 or newer, `ha` CLI
+   5.1.0 or newer), turn on both flags and confirm with `ha supervisor info`:
+   `ha supervisor options --feature-flag app_drop_net_raw=true --feature-flag app_reduced_capabilities=true`
+2. Restart the app so the container is recreated.
+3. In the container, `grep CapBnd /proc/1/status`: bits 13 (`NET_RAW`),
+   27 (`MKNOD`), 29 (`AUDIT_WRITE`) and 31 (`SETFCAP`) must be clear.
+4. Open the Ingress panel, load a dashboard from each configured data
+   source, open the terminal if it is enabled, and check the app log for
+   `Operation not permitted`.
+5. To go back, set both flags to `false` and restart the app.
+
 ## What the terminal can and cannot do
 
 Can: read and change anything under `/data` as the `grafana` user,
