@@ -57,7 +57,7 @@ RUN set -eu; \
         go build -trimpath -ldflags="-s -w" -o "/out/gpx_swis_linux_${goarch}" ./pkg
 
 # ---- Stage 2: the plugin frontend bundle, from the same source.
-FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS swis-frontend
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS swis-frontend
 COPY plugins-src/swis-datasource /src
 WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
@@ -77,7 +77,7 @@ RUN set -eu; \
         go build -trimpath -ldflags="-s -w" -o "/out/gpx_technitium_dns_linux_${goarch}" ./pkg
 
 # ---- Stage 4: the Technitium DNS plugin frontend bundle, from the same source.
-FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS technitium-frontend
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS technitium-frontend
 COPY --from=technitium-backend /src /src
 WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
@@ -97,7 +97,7 @@ RUN set -eu; \
         go build -trimpath -ldflags="-s -w" -o "/out/gpx_music_assistant_linux_${goarch}" ./pkg
 
 # ---- Stage 6: the Music Assistant plugin frontend bundle, from the same source.
-FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS musicassistant-frontend
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS musicassistant-frontend
 COPY --from=musicassistant-backend /src /src
 WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
@@ -117,7 +117,7 @@ RUN set -eu; \
         go build -trimpath -ldflags="-s -w" -o "/out/gpx_unifi_network_linux_${goarch}" ./pkg
 
 # ---- Stage 8: the Unifi Network plugin frontend bundle, from the same source.
-FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS unifinetwork-frontend
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS unifinetwork-frontend
 COPY --from=unifinetwork-backend /src /src
 WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
@@ -137,7 +137,7 @@ RUN set -eu; \
         go build -trimpath -ldflags="-s -w" -o "/out/gpx_unifi_protect_linux_${goarch}" ./pkg
 
 # ---- Stage 10: the Unifi Protect plugin frontend bundle, from the same source.
-FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS unifiprotect-frontend
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS unifiprotect-frontend
 COPY --from=unifiprotect-backend /src /src
 WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
@@ -157,7 +157,7 @@ RUN set -eu; \
         go build -trimpath -ldflags="-s -w" -o "/out/gpx_home_assistant_linux_${goarch}" ./pkg
 
 # ---- Stage 12: the Home Assistant plugin frontend bundle, from the same source.
-FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS homeassistant-frontend
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS homeassistant-frontend
 COPY --from=homeassistant-backend /src /src
 WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
@@ -177,7 +177,7 @@ RUN set -eu; \
         go build -trimpath -ldflags="-s -w" -o "/out/gpx_ha_soc_linux_${goarch}" ./pkg
 
 # ---- Stage 14: the HA SOC plugin frontend bundle, from the same source.
-FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS hasoc-frontend
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS hasoc-frontend
 COPY --from=hasoc-backend /src /src
 WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
