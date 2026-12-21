@@ -158,8 +158,9 @@ Validate and Security, and `release.yml` tags and publishes the version in
 `main` carries unreleased changes under `grafana/`.
 `scripts/set_version.py --next-from-tags` is the only writer of the version
 and `scripts/build_release_artifacts.py --validate-only` the independent
-reader. The version also appears in `run.sh` (`APP_VERSION`), and
-`validate.yml` fails if the two differ. There is no downloadable artifact:
+reader. The version also appears in `run.sh` (`APP_VERSION`); `.release.json`
+lists both, so the writer updates them together, and `validate.yml` fails if
+the two differ. There is no downloadable artifact:
 the Supervisor builds the image from the tagged tree.
 
 ## CI gate thresholds

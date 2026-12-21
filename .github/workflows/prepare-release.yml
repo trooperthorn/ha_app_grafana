@@ -126,7 +126,7 @@ jobs:
             --next-from-tags --timezone America/Chicago)"
           git config user.name "$BOT_NAME"
           git config user.email "$BOT_EMAIL"
-          git add -- grafana/config.yaml
+          git add -- grafana/config.yaml grafana/rootfs/run.sh
           git commit -m "Release v${VERSION}"
 
           if [ -z "$REMOTE_SHA" ]; then

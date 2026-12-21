@@ -10,6 +10,12 @@
       "kind": "regex",
       "pattern": "^version:\\s*\"([^\"]+)\"",
       "template": "version: \"{version}\""
+    },
+    {
+      "path": "grafana/rootfs/run.sh",
+      "kind": "regex",
+      "pattern": "^APP_VERSION=\"([^\"]+)\"",
+      "template": "APP_VERSION=\"{version}\""
     }
   ]
 }
