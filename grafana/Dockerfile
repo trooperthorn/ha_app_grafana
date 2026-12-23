@@ -41,7 +41,7 @@
 # that runs on either. See docs/decisions.md.
 
 # ---- Stage 1: the SWIS data source backend, from this repo's own source.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS swis-backend
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS swis-backend
 # The Supervisor passes BUILD_ARCH (amd64 or aarch64); a plain docker build
 # passes nothing and the machine's own architecture is used.
 ARG BUILD_ARCH
@@ -63,7 +63,7 @@ WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
 
 # ---- Stage 3: the Technitium DNS data source backend, from this repo's own source.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS technitium-backend
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS technitium-backend
 ARG BUILD_ARCH
 COPY plugins-src/technitium-datasource /src
 WORKDIR /src
@@ -83,7 +83,7 @@ WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
 
 # ---- Stage 5: the Music Assistant data source backend, from this repo's own source.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS musicassistant-backend
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS musicassistant-backend
 ARG BUILD_ARCH
 COPY plugins-src/musicassistant-datasource /src
 WORKDIR /src
@@ -103,7 +103,7 @@ WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
 
 # ---- Stage 7: the Unifi Network data source backend, from this repo's own source.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS unifinetwork-backend
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS unifinetwork-backend
 ARG BUILD_ARCH
 COPY plugins-src/unifi-network-datasource /src
 WORKDIR /src
@@ -123,7 +123,7 @@ WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
 
 # ---- Stage 9: the Unifi Protect data source backend, from this repo's own source.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS unifiprotect-backend
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS unifiprotect-backend
 ARG BUILD_ARCH
 COPY plugins-src/unifi-protect-datasource /src
 WORKDIR /src
@@ -143,7 +143,7 @@ WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
 
 # ---- Stage 11: the Home Assistant data source backend, from this repo's own source.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS homeassistant-backend
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS homeassistant-backend
 ARG BUILD_ARCH
 COPY plugins-src/homeassistant-datasource /src
 WORKDIR /src
@@ -163,7 +163,7 @@ WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
 
 # ---- Stage 13: the HA SOC data source backend, from this repo's own source.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS hasoc-backend
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS hasoc-backend
 ARG BUILD_ARCH
 COPY plugins-src/hasoc-datasource /src
 WORKDIR /src
