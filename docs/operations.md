@@ -167,4 +167,4 @@ the Supervisor builds the image from the tagged tree.
 
 ShellCheck at warning severity, hadolint at error, Grype on fixable High and
 Critical findings. The smoke test in `scripts/smoke_test.sh` is the
-behavioural gate and runs on every push.
+behavioural gate and runs on every pull request and push to `main`.
