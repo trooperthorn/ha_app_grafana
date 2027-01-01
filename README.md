@@ -60,7 +60,7 @@ Grafana's own OSS image and every change is configuration in front of it.
 ## Status
 
 `stage: experimental`. The image builds and passes its smoke test in CI on
-every push (the gates are in [scripts/smoke_test.sh](scripts/smoke_test.sh)),
+every pull request and push to `main` (the gates are in [scripts/smoke_test.sh](scripts/smoke_test.sh)),
 but that test is a plain `docker run`, which never attaches the AppArmor
 profile. A real Home Assistant installation has also run the app under the
 Supervisor with the profile enforced, and releases 2026.09.17.2 to
