@@ -183,7 +183,7 @@ WORKDIR /src
 RUN npm ci --no-audit --no-fund --ignore-scripts && npm run build
 
 # ---- Stage 15: the app image.
-FROM grafana/grafana:13.4.0-ubuntu@sha256:65d9af843625316b85b9cb89aad4c70f12db7238630a1cc7e66a20fc94205855
+FROM grafana/grafana:13.4.1-ubuntu@sha256:495a3352495cdac7a81ba1167c77c3063fe97200b37290675b843bc7e2c7aebf
 
 USER root
 
