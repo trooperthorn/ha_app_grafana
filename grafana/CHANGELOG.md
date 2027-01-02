@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Security: the Technitium DNS data source put its API token in the request
+URL, so a failed connection showed the token in plain text in the health
+check message and panel errors. The token is now sent only in the
+`Authorization` header, which needs Technitium DNS Server 15.0 or later.
+If a connection error from this data source was ever shown, logged or
+shared, revoke that token in the Technitium console and create a new one.
+
 ## 2026.09.17.5
 
 Docs only: the data source setup steps gave LAN and mDNS addresses for
