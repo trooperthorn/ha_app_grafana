@@ -9,6 +9,12 @@ check message and panel errors. The token is now sent only in the
 If a connection error from this data source was ever shown, logged or
 shared, revoke that token in the Technitium console and create a new one.
 
+Fixed: a changed address, token or API key for a bundled data source never
+reached Grafana after the first change, so the data source kept using the
+old values however often the app was restarted. Every restart now applies
+the current options. After updating, data sources may start using options
+you saved earlier, so check that they are still correct.
+
 ## 2026.09.17.5
 
 Docs only: the data source setup steps gave LAN and mDNS addresses for
