@@ -34,6 +34,7 @@ type stubSWIS struct {
 	results    string
 	status     int
 	failBody   string
+	token      string // when set, the stub accepts only this API token
 }
 
 func newStub(t *testing.T) *stubSWIS {
@@ -48,8 +49,14 @@ func newStubWithCert(t *testing.T, cert *tls.Certificate) *stubSWIS {
 	t.Helper()
 	s := &stubSWIS{results: "[]", status: http.StatusOK}
 	s.srv = httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		user, pass, ok := r.BasicAuth()
-		if !ok || user != "grafana" || pass != "secret" {
+		if s.token != "" {
+			if r.Header.Get("Authorization") != "Bearer "+s.token {
+				// What a 2026.4 server answers to a bearer value it cannot read.
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte(`"Value cannot be null.\r\nParameter name: identity"`))
+				return
+			}
+		} else if user, pass, ok := r.BasicAuth(); !ok || user != "grafana" || pass != "secret" {
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = w.Write([]byte(`{"Message":"bad credentials"}`))
 			return
@@ -323,6 +330,45 @@ func TestHealthCheck(t *testing.T) {
 	res, _ = bad.CheckHealth(context.Background(), &backend.CheckHealthRequest{})
 	if res.Status != backend.HealthStatusError || !strings.Contains(res.Message, "credentials") {
 		t.Fatalf("bad credentials should be reported as such: %+v", res)
+	}
+}
+
+func TestAPIToken(t *testing.T) {
+	stub := newStub(t)
+	stub.token = "header.payload.signature"
+	stub.results = `[{"EngineID":1,"ServerName":"ORION-MAIN","EngineVersion":"2026.4.1"}]`
+
+	connect := func(username, token string) *backend.CheckHealthResult {
+		t.Helper()
+		settings := stub.settings(t, map[string]any{"username": username})
+		if username == "" {
+			delete(settings.DecryptedSecureJSONData, "password")
+		}
+		settings.DecryptedSecureJSONData["apiToken"] = token
+		inst, err := NewDatasource(context.Background(), settings)
+		if err != nil {
+			t.Fatalf("NewDatasource: %v", err)
+		}
+		res, _ := inst.(*Datasource).CheckHealth(context.Background(), &backend.CheckHealthRequest{})
+		return res
+	}
+
+	// A token needs no username or password, and the newline a paste often carries is
+	// not part of it.
+	if res := connect("", " header.payload.signature\n"); res.Status != backend.HealthStatusOk {
+		t.Fatalf("an API token alone should connect: %+v", res)
+	}
+	// A data source that already had a login uses the token once one is added.
+	if res := connect("grafana", stub.token); res.Status != backend.HealthStatusOk {
+		t.Fatalf("a token should be used instead of the username and password: %+v", res)
+	}
+	// SWIS answers a bad token with a bare 500 that names neither the token nor the login.
+	res := connect("", "not-the-token")
+	if res.Status != backend.HealthStatusError || !strings.Contains(res.Message, "API token") {
+		t.Fatalf("a refused token should be reported as such: %+v", res)
+	}
+	if strings.Contains(res.Message, "not-the-token") {
+		t.Fatalf("the token must never appear in an error: %s", res.Message)
 	}
 }
 

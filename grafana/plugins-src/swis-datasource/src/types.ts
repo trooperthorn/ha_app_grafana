@@ -33,5 +33,7 @@ export interface SwisDataSourceOptions extends DataSourceJsonData {
 /** Encrypted by Grafana, sent to the backend only, never returned to the browser. */
 export interface SwisSecureJsonData {
   password?: string;
+  /** SolarWinds Platform API token (2026.4 and later). Used instead of the username and password when set. */
+  apiToken?: string;
   caCert?: string;
 }

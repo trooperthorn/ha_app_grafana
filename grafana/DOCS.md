@@ -19,9 +19,11 @@ container. The reasoning is in the repository's `docs/security.md` and
    form anywhere.
 3. Add the SolarWinds data source: Connections, Data sources, Add data
    source, "SolarWinds SWIS". It is already installed. Fill in the Orion
-   server, a read-only Orion account, paste the SWIS certificate into the
-   CA field and turn on "Ignore certificate name" (the stock certificate has
-   no subject alternative names). Save & test reports the engine it found.
+   server, then an API token (SolarWinds Platform 2026.4 or later) or the
+   username and password of a read-only Orion account. Paste the SWIS
+   certificate into the CA field and turn on "Ignore certificate name" (the
+   stock certificate has no subject alternative names). Save & test reports
+   the engine it found.
 4. Import the sample dashboard from the plugin's `dashboards/` directory, or
    build your own with the example queries in the query editor.
 5. To use the bundled Technitium DNS data source, set `technitium_url` (the

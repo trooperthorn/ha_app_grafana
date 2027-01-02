@@ -25,6 +25,7 @@ type SwisClient struct {
 	base     string
 	username string
 	password string
+	token    string
 	http     *http.Client
 }
 
@@ -100,6 +101,7 @@ func NewSwisClient(s *Settings) (*SwisClient, error) {
 		base:     fmt.Sprintf("https://%s:%d%s", s.Host, s.Port, basePath),
 		username: s.Username,
 		password: s.Password,
+		token:    s.APIToken,
 		http:     &http.Client{Transport: transport, Timeout: time.Duration(s.TimeoutSecs) * time.Second},
 	}, nil
 }
@@ -124,7 +126,11 @@ func (c *SwisClient) do(ctx context.Context, method, path string, body any) ([]b
 	if err != nil {
 		return nil, err
 	}
-	req.SetBasicAuth(c.username, c.password)
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	} else {
+		req.SetBasicAuth(c.username, c.password)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 
@@ -151,6 +157,10 @@ func (c *SwisClient) do(ctx context.Context, method, path string, body any) ([]b
 		}
 		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 			msg = "SWIS rejected the credentials, or the account lacks the right this call needs (" + msg + ")"
+		}
+		// SWIS answers a bearer value it cannot read with this bare 500, not a 401.
+		if c.token != "" && resp.StatusCode == http.StatusInternalServerError && strings.Contains(msg, "Parameter name: identity") {
+			msg = "SWIS did not accept the API token; check that it was copied whole and is still enabled (" + msg + ")"
 		}
 		return nil, &SwisError{Status: resp.StatusCode, Message: msg}
 	}

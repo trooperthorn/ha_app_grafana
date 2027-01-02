@@ -107,7 +107,8 @@ Connections, Data sources, Add data source, "SolarWinds SWIS".
 | --- | --- |
 | Orion server | Hostname or IP, nothing else |
 | REST port | 17774 from platform release 2023.1 onward. 17778 was the REST port through 2022.4.1 and is deprecated. 17777 is SOAP and will not answer |
-| Username, Password | An Orion account. Give Grafana its own read-only account with the narrowest limitation that still shows what the dashboards need; account limitations apply to everything it reads |
+| API token | SolarWinds Platform 2026.4 or later. Used instead of the username and password, which can stay empty. It has the rights of the account it was created for, so create it on a read-only one |
+| Username, Password | For a server without API tokens. An Orion account. Give Grafana its own read-only account with the narrowest limitation that still shows what the dashboards need; account limitations apply to everything it reads |
 | CA certificate | SWIS ships with a self-signed certificate. Paste that certificate (or the CA that issued it) here and verification stays on. `openssl s_client -connect orion.example.com:17774 -showcerts </dev/null` prints it |
 | Ignore certificate name | Needed with the stock certificate, see below. The chain is still verified against the pasted certificate; only the name check is dropped |
 | Skip TLS verification | Lab only. It lets anything on the network path read the credentials Grafana sends |

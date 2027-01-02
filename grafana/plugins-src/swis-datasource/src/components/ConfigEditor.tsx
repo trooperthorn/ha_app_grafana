@@ -57,6 +57,20 @@ export function ConfigEditor({ onOptionsChange, options }: Props) {
 
       <FieldSet label="Authentication">
         <InlineField
+          label="API token"
+          labelWidth={LABEL_WIDTH}
+          tooltip="SolarWinds Platform 2026.4 or later. Used instead of the username and password, which can stay empty. It has the rights of the account it was created for. Stored encrypted by Grafana; never sent back to the browser."
+        >
+          <SecretInput
+            id="swis-apitoken"
+            width={40}
+            isConfigured={!!secureJsonFields?.apiToken}
+            value={secureJsonData?.apiToken ?? ''}
+            onReset={() => resetSecure('apiToken')}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setSecure({ apiToken: e.target.value })}
+          />
+        </InlineField>
+        <InlineField
           label="Username"
           labelWidth={LABEL_WIDTH}
           tooltip="An Orion account. Give Grafana its own read-only account with the narrowest limitation that still shows what the dashboards need."

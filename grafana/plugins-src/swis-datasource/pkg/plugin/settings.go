@@ -9,9 +9,9 @@ import (
 )
 
 // Settings is what the data source configuration page stores. Everything a user types
-// lands in Grafana's jsonData except the two values that must never leave the server
-// unencrypted: the Orion password and the CA bundle. Those come from secureJsonData,
-// which Grafana encrypts at rest and never returns to the browser.
+// lands in Grafana's jsonData except the values kept encrypted: the Orion password, the
+// API token and the CA bundle. Those come from secureJsonData, which Grafana encrypts at
+// rest and never returns to the browser.
 type Settings struct {
 	Host          string `json:"host"`
 	Port          int    `json:"port"`
@@ -26,6 +26,9 @@ type Settings struct {
 	InvokeAllow       []string `json:"invokeAllow"`
 
 	Password string `json:"-"`
+	// APIToken is a SolarWinds Platform API token (2026.4 and later). When set it is used
+	// instead of the username and password.
+	APIToken string `json:"-"`
 	CACert   string `json:"-"`
 }
 
@@ -63,15 +66,16 @@ func LoadSettings(src backend.DataSourceInstanceSettings) (*Settings, error) {
 	}
 	s.InvokeAllow = cleaned
 	s.Password = src.DecryptedSecureJSONData["password"]
+	s.APIToken = strings.TrimSpace(src.DecryptedSecureJSONData["apiToken"])
 	s.CACert = src.DecryptedSecureJSONData["caCert"]
 
 	if s.Host == "" {
 		return nil, fmt.Errorf("the Orion server host is not set")
 	}
-	if s.Username == "" {
-		return nil, fmt.Errorf("the SWIS username is not set")
+	if s.APIToken == "" && s.Username == "" {
+		return nil, fmt.Errorf("no SWIS login is set: enter an API token, or a username and password")
 	}
-	if s.Password == "" {
+	if s.APIToken == "" && s.Password == "" {
 		return nil, fmt.Errorf("the SWIS password is not set")
 	}
 	return s, nil

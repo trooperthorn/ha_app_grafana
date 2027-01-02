@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Added: the SolarWinds SWIS data source has an "API token" field, for
+SolarWinds Platform 2026.4 and later. A token is used instead of the
+username and password; data sources that use those keep working unchanged.
+
 Security: the Technitium DNS data source put its API token in the request
 URL, so a failed connection showed the token in plain text in the health
 check message and panel errors. The token is now sent only in the
