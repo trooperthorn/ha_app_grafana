@@ -90,7 +90,9 @@ type queryLogEntry struct {
 
 // technitiumClient talks to a Technitium DNS Server's HTTP API using a
 // long-lived API token (Administration > Sessions > Create API Token),
-// never the short-lived login session the web console itself uses.
+// never the short-lived login session the web console itself uses. The token
+// goes in the Authorization header (Technitium 15.0 or later), not the URL,
+// because net/http puts the URL in its errors.
 type technitiumClient struct {
 	baseURL    string
 	apiToken   string
@@ -105,13 +107,12 @@ func newTechnitiumClient(baseURL, apiToken string) *technitiumClient {
 	}
 }
 
-// getDashboardStats calls GET /api/dashboard/stats/get?type=<statType>&token=<token>.
+// getDashboardStats calls GET /api/dashboard/stats/get?type=<statType>.
 // statType is one of LastHour, LastDay, LastWeek, LastMonth, LastYear, as the
 // API documents; this plugin does not support its Custom start/end variant.
 func (c *technitiumClient) getDashboardStats(statType string) (*dashboardStatsResponse, error) {
 	q := url.Values{}
 	q.Set("type", statType)
-	q.Set("token", c.apiToken)
 
 	reqURL := fmt.Sprintf("%s/api/dashboard/stats/get?%s", c.baseURL, q.Encode())
 	req, err := http.NewRequest(http.MethodGet, reqURL, nil)
@@ -165,7 +166,6 @@ func (c *technitiumClient) getQueryLogsPage(f queryLogsFilter, pageNumber int64,
 	}
 
 	q := url.Values{}
-	q.Set("token", c.apiToken)
 	q.Set("name", appName)
 	q.Set("classPath", queryLogsClassPath)
 	q.Set("pageNumber", strconv.FormatInt(pageNumber, 10))

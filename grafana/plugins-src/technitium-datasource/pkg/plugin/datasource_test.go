@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
@@ -145,5 +146,65 @@ func TestCheckHealthMissingSettings(t *testing.T) {
 	}
 	if res.Status != backend.HealthStatusError {
 		t.Fatalf("expected error status for missing url/token, got %v: %s", res.Status, res.Message)
+	}
+}
+
+// clientCalls are the two places the client talks to Technitium.
+var clientCalls = map[string]func(c *technitiumClient) error{
+	"dashboard stats": func(c *technitiumClient) error {
+		_, err := c.getDashboardStats("LastDay")
+		return err
+	},
+	"query logs": func(c *technitiumClient) error {
+		_, err := c.getQueryLogsPage(queryLogsFilter{}, 1, 10)
+		return err
+	},
+}
+
+// A failed call returns a *url.Error, whose text includes the request URL
+// and ends up in Grafana's health check and panel errors.
+func TestConnectionErrorOmitsToken(t *testing.T) {
+	const token = "dummy-token-for-test"
+
+	srv := httptest.NewServer(http.NotFoundHandler())
+	addr := srv.Listener.Addr().String()
+	srv.Close()
+
+	for name, call := range clientCalls {
+		t.Run(name, func(t *testing.T) {
+			err := call(newTechnitiumClient("http://"+addr, token))
+			if err == nil {
+				t.Fatal("expected an error from a closed port")
+			}
+			if strings.Contains(err.Error(), token) {
+				t.Errorf("error contains the API token: %v", err)
+			}
+			if !strings.Contains(err.Error(), "dial tcp "+addr) {
+				t.Errorf("error lost the dial failure: %v", err)
+			}
+		})
+	}
+}
+
+func TestTokenSentOnlyInHeader(t *testing.T) {
+	const token = "dummy-token-for-test"
+
+	for name, call := range clientCalls {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if got := r.Header.Get("Authorization"); got != "Bearer "+token {
+					t.Errorf("Authorization header = %q", got)
+				}
+				if strings.Contains(r.URL.RawQuery, token) {
+					t.Errorf("request URL contains the API token: %s", r.URL)
+				}
+				_, _ = w.Write([]byte(`{"status":"ok"}`))
+			}))
+			defer srv.Close()
+
+			if err := call(newTechnitiumClient(srv.URL, token)); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

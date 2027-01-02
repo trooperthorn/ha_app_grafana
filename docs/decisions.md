@@ -477,3 +477,25 @@ multicast plugin deprecation (developer blog, 2026-11-17) does not apply.
 
 Revisit if the device test logs `Operation not permitted` from a call that
 is confirmed to need one of the four.
+
+## 2027-01-02: provisioned data sources carry no version
+
+On the live installation, a corrected `homeassistant_url` and a new token
+had no effect after several restarts. `run.sh` rendered the new values, but
+Grafana's API still returned the old URL, with the data source stored at
+version 2.
+
+All six templates set `version: 1`. Grafana's `UpdateDataSource`
+(`pkg/services/datasources/service/store.go`, v13.4.1) treats a non-zero
+version as an optimistic lock: it updates only rows whose stored version is
+lower than the file's version plus one, then stores that number. A new data
+source is stored at version 1, so the first change is applied and stored as
+2, and every later one matches no row. The provisioner logs that as
+"ignoring old version of datasource" at debug level only, so nothing shows
+at the default log level.
+
+The templates now leave `version` out. Grafana reads that as 0 and updates
+without the check. The options are the only source of truth for these
+read-only data sources, so there is no newer copy to protect. Existing
+installations need no migration. The smoke test changes all six addresses
+over three restarts, because two would still pass with the bug.

@@ -8,7 +8,6 @@ datasources:
     type: "trooperthorn-technitiumdns-datasource"
     access: proxy
     orgId: 1
-    version: 1
     editable: false
     jsonData:
       url: "%%technitium_url%%"

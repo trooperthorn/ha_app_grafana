@@ -110,7 +110,7 @@ request after authenticating the session; a browser cannot supply its own.
 | `custom_plugins` | `[]` | Plugins from a URL, each with the zip's SHA-256; see below |
 | `log_level` | `info` | Grafana's own log level |
 | `access_log_retention_days` | `90` | Daily rotations of the access log to keep |
-| `technitium_url` | `""` | Technitium DNS Server web console origin; provisions the bundled data source when set together with `technitium_api_token` |
+| `technitium_url` | `""` | Technitium DNS Server (15.0 or later) web console origin; provisions the bundled data source when set together with `technitium_api_token` |
 | `technitium_api_token` | `""` | A non-expiring API token from the Technitium console (Administration, Sessions, Create API Token) |
 | `technitium_querylogs_app_name` | `""` | Only needed if the "Query Logs (Sqlite)" DNS app was installed under a different name than the store default |
 | `musicassistant_url` | `""` | Music Assistant server web console origin; provisions the bundled data source when set together with `musicassistant_api_token` |

@@ -8,7 +8,6 @@ datasources:
     type: "trooperthorn-unifinetwork-datasource"
     access: proxy
     orgId: 1
-    version: 1
     editable: false
     jsonData:
       host: "%%unifi_network_host%%"
