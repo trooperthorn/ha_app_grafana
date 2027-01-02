@@ -1,0 +1,34 @@
+# Static and image security checks on every push, pull request, and weekly; see docs/security.md.
+name: Security
+# Forgejo copy of .github/workflows/security.yml. These jobs run only on GitHub,
+# after each mirrored push: app-image-security (Docker image build).
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 7 * * 1"
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its outdated run. Every other run gets its
+# own group.
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  shell-security:
+    name: ShellCheck app scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # GitHub's runner image ships ShellCheck; the Forgejo runner image does not.
+      - name: Install ShellCheck
+        run: apt-get update -qq && apt-get install -y -qq shellcheck
+      - name: Check shell programs
+        run: shellcheck --shell=bash --severity=warning --exclude=SC1091 grafana/rootfs/run.sh grafana/rootfs/usr/local/bin/grafana_term_open grafana/rootfs/etc/profile.d/grafana_terminal.sh
