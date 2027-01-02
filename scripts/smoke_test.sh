@@ -42,14 +42,18 @@ JSON
 echo "== starting $IMAGE"
 docker run -d --name "$NAME" -v "$DATA:/data" "$IMAGE" >/dev/null
 
+wait_healthy() {
+    local status=unknown
+    for _ in $(seq 1 40); do
+        status="$(docker inspect --format='{{.State.Health.Status}}' "$NAME" 2>/dev/null || echo unknown)"
+        [ "$status" = "healthy" ] && break
+        [ "$status" = "unhealthy" ] && fail "container reported unhealthy"
+        sleep 5
+    done
+    [ "$status" = "healthy" ] || fail "container did not report healthy in time"
+}
 echo "== waiting for healthy"
-for _ in $(seq 1 40); do
-    status="$(docker inspect --format='{{.State.Health.Status}}' "$NAME" 2>/dev/null || echo unknown)"
-    [ "$status" = "healthy" ] && break
-    [ "$status" = "unhealthy" ] && fail "container reported unhealthy"
-    sleep 5
-done
-[ "$status" = "healthy" ] || fail "container did not report healthy in time"
+wait_healthy
 
 echo "== identity and role gates"
 expect 401 http://127.0.0.1:1337/api/user
@@ -239,5 +243,28 @@ echo "  ok"
 echo "== access log identity"
 docker exec "$NAME" tail -n 50 /data/log/nginx/access.log | grep -q '"user_name":"sean"' || fail "access log lacks the Home Assistant username"
 echo "  ok"
+
+echo "== changed data source options reach Grafana on every restart"
+# Three rounds, because a fixed version in a provisioning file lets Grafana
+# accept the first change after creation and ignore every later one.
+want="HA SOC, Home Assistant, Music Assistant, Technitium DNS, Unifi Network, Unifi Protect"
+for round in 1 2 3; do
+    host="round-${round}.invalid"
+    opts="$(docker exec "$NAME" jq --arg host "$host" '. + {
+        technitium_url: "http://\($host)", technitium_api_token: "smoke",
+        musicassistant_url: "http://\($host)", musicassistant_api_token: "smoke",
+        unifi_network_host: "https://\($host)", unifi_network_api_key: "smoke",
+        unifi_protect_host: "https://\($host)", unifi_protect_api_key: "smoke",
+        homeassistant_url: "http://\($host)", homeassistant_access_token: "smoke",
+        hasoc_url: "http://\($host)", hasoc_access_token: "smoke"}' /data/options.json)"
+    printf '%s\n' "$opts" | docker exec -i "$NAME" sh -c 'cat > /data/options.json'
+    docker restart "$NAME" >/dev/null
+    wait_healthy
+    got="$(j -H 'X-Remote-User-Name: sean' http://127.0.0.1:1337/api/datasources \
+        | docker exec -i "$NAME" jq -r --arg host "$host" \
+            '[.[] | select((.jsonData.url // .jsonData.host // "") | endswith($host)) | .name] | sort | join(", ")')"
+    [ "$got" = "$want" ] || fail "restart $round: only these data sources took the new address: ${got:-none}"
+    echo "  ok: all six data sources use $host"
+done
 
 echo "== smoke test passed"
